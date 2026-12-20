@@ -1,7 +1,7 @@
 import { extensions } from '@wix/astro/builders'
 
 export default extensions.customElement({
-  id: '39cf2b0c-2532-4a07-9bca-2fa6b6c90f83',
+  id: 'bd66dabc-b9e6-443a-a270-720d5c2c9aa6',
   name: 'Customized Package Builder',
   width: {
     defaultWidth: 450,
@@ -15,7 +15,7 @@ export default extensions.customElement({
   },
   presets: [
     {
-      id: 'b22b030d-5963-4285-a426-0d6908989267',
+      id: '599dce6e-f46a-4a6b-8088-bb9ac6efed15',
       name: 'default',
       thumbnailUrl: '{{BASE_URL}}/customized-package-builder-thumbnail.png',
     },

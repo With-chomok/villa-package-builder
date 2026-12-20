@@ -1,7 +1,7 @@
 import { extensions } from '@wix/astro/builders';
 
 export default extensions.dashboardPage({
-  id: 'd2fb8e6a-529d-464d-828d-e96116107b5e',
+  id: '2dfefa39-4536-4c4c-8b18-2b6aad8963a8',
   title: 'My Page',
   routePath: '',
   component: './extensions/dashboard/pages/my-page/my-page.tsx',
