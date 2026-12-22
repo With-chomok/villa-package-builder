@@ -36,7 +36,7 @@ export async function createBalanceDraft(stripe, session) {
       invoice: invoice.id,
       currency: "usd",
       amount: Math.round(balance * 100),
-      description: "Remaining trip balance (estimate, subject to final approved invoice)",
+      description: "Remaining Villa Paradise booking balance",
     },
     { idempotencyKey: key + "_item" }
   );

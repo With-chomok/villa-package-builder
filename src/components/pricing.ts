@@ -60,6 +60,10 @@ export const REGIONS = {
       loc("atv", "ATV", "person", 90),
       loc("zip", "Zipline", "person", 90),
       loc("hike", "Mini hike and waterfall tour", "person", 90),
+      // ⚠️ Catamaran: client asked to add it to DR Experiences (2026-12-22) but no DR price exists
+      // in this price list or the CMS Activities data. price: null keeps it hidden until the
+      // client sends the price; then set the number here and it appears automatically.
+      loc("catamaran", "Catamaran", "flat", null, { group: "yacht", note: "half-day outing" }),
     ],
   },
   jaco: {
@@ -132,7 +136,6 @@ export function servicesFor(destinationId) {
 // limits:    included amount of a day-based service, e.g. chef 4 days. Extra days are charged normally.
 // items:     the wording shown to the guest ("What's included"). Items without a matching service (bartender,
 //            security guard, bottle of liquor) are shown only.
-// The planning fee is charged once on the package price.
 // ------------------------------------------------------------------------------------------------
 const PKG_BASE = {
   silver: { label: "Silver", tagline: "Core trip essentials", min: 6 },
@@ -144,36 +147,36 @@ const PKG_BY_REGION = {
   medellin: {
     silver: { perPerson: 249, covers: ["atv", "transfer", "massage", "host"],
       items: ["ATV adventure", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
-    gold: { perPerson: 379, covers: ["yacht", "atv", "dj", "transfer", "massage", "host"], boat: "guatape",
-      items: ["Guatape pontoon boat party: 4 hours, including city tour and transportation", "ATV adventure", "DJ service", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
-    platinum: { perPerson: 629, covers: ["chef", "transport", "yacht", "atv", "dj", "transfer", "massage", "host"], boat: "guatape", limits: { chef: 4, transport: 4 },
-      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Guatape pontoon boat party: 4 hours, including city tour and transportation", "ATV adventure", "DJ & bartender service", "Security guard: 4 days", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
+    gold: { perPerson: 379, covers: ["yacht", "atv", "transfer", "massage", "host"], boat: "guatape",
+      items: ["Guatape pontoon boat party: 4 hours, including city tour and transportation", "ATV adventure", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
+    platinum: { perPerson: 629, covers: ["chef", "transport", "yacht", "atv", "transfer", "massage", "host"], boat: "guatape", limits: { chef: 4, transport: 4 },
+      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Guatape pontoon boat party: 4 hours, including city tour and transportation", "ATV adventure", "Bartender service", "Security guard: 4 days", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
   },
   cartagena: {
     silver: { perPerson: 249, covers: ["atv", "transfer", "massage", "host"],
       items: ["ATV adventure", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
-    gold: { perPerson: 379, covers: ["yacht", "atv", "dj", "transfer", "massage", "host"], boat: "speedboat",
-      items: ["Full-day speedboat excursion to Rosario Islands: accommodates up to 20 guests", "ATV adventure", "DJ service", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
-    platinum: { perPerson: 835, covers: ["chef", "transport", "yacht", "atv", "dj", "transfer", "massage", "host"], boat: "cat-51", limits: { chef: 4, transport: 4 },
-      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Full-day catamaran excursion to Rosario Islands / Cholon: accommodates up to 35 guests (51 ft)", "ATV adventure", "DJ & bartender service: 4 hours", "Security guard: 4 days", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
+    gold: { perPerson: 379, covers: ["yacht", "atv", "transfer", "massage", "host"], boat: "speedboat",
+      items: ["Full-day speedboat excursion to Rosario Islands: accommodates up to 20 guests", "ATV adventure", "Bartender service", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
+    platinum: { perPerson: 835, covers: ["chef", "transport", "yacht", "atv", "transfer", "massage", "host"], boat: "cat-51", limits: { chef: 4, transport: 4 },
+      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Full-day catamaran excursion to Rosario Islands / Cholon: accommodates up to 35 guests (51 ft)", "ATV adventure", "Bartender service: 4 hours", "Security guard: 4 days", "Round-trip airport transportation", "One massage per guest", "FREE hosting"] },
   },
   jaco: {
     silver: { perPerson: 349, covers: ["atv", "zip", "transfer", "massage", "host"],
       items: ["ATV adventure", "Zipline adventure", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
-    gold: { perPerson: 549, covers: ["yacht", "atv", "zip", "dj", "transfer", "massage", "host"], boat: "yacht-party",
-      items: ["Half-day yacht cruise: 4 hours", "ATV adventure", "Zipline adventure", "DJ service", "Bartender service", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
-    platinum: { perPerson: 799, covers: ["chef", "transport", "yacht", "atv", "zip", "dj", "transfer", "massage", "host"], boat: "yacht-party", limits: { chef: 4, transport: 4 },
-      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Half-day yacht cruise: 4 hours, transportation included", "ATV & zipline adventure", "DJ & bartender service: 4 hours", "Security guard: 4 days", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
+    gold: { perPerson: 549, covers: ["yacht", "atv", "zip", "transfer", "massage", "host"], boat: "yacht-party",
+      items: ["Half-day yacht cruise: 4 hours", "ATV adventure", "Zipline adventure", "Bartender service", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
+    platinum: { perPerson: 799, covers: ["chef", "transport", "yacht", "atv", "zip", "transfer", "massage", "host"], boat: "yacht-party", limits: { chef: 4, transport: 4 },
+      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Half-day yacht cruise: 4 hours, transportation included", "ATV & zipline adventure", "Bartender service: 4 hours", "Security guard: 4 days", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
   },
   // Sosúa. The same packages are used for Cap Cana / Casa de Campo (⚠️ confirm with the client).
   // The boat (yacht cruise or party catamaran) has no price in the DR service list, so it is shown but not counted toward the deposit.
   "dominican-republic": {
     silver: { perPerson: 299, covers: ["atv", "zip", "transfer", "massage", "host"],
       items: ["ATV adventure", "Zipline adventure", "Round-trip airport transportation", "One FREE bottle of liquor", "One 60-minute massage per guest", "FREE hosting"] },
-    gold: { perPerson: 499, covers: ["atv", "zip", "dj", "transfer", "massage", "host"], boat: null,
-      items: ["Half-day yacht cruise or party catamaran: food and transportation included", "ATV adventure", "Zipline adventure", "DJ service: 4 hours", "Bartender service: 4 hours", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
-    platinum: { perPerson: 749, covers: ["chef", "transport", "atv", "zip", "dj", "transfer", "massage", "host"], boat: null, limits: { chef: 4, transport: 4 },
-      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Half-day yacht cruise or party catamaran: food and transportation included", "ATV & zipline adventure", "DJ & bartender service: 4 hours", "Security guard: 4 nights", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
+    gold: { perPerson: 499, covers: ["atv", "zip", "transfer", "massage", "host"], boat: null,
+      items: ["Half-day yacht cruise or party catamaran: food and transportation included", "ATV adventure", "Zipline adventure", "Bartender service: 4 hours", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
+    platinum: { perPerson: 749, covers: ["chef", "transport", "atv", "zip", "transfer", "massage", "host"], boat: null, limits: { chef: 4, transport: 4 },
+      items: ["Chef service: 4 days, 3 meals per day", "Chauffeur: 4 days, 8 hours per day", "Half-day yacht cruise or party catamaran: food and transportation included", "ATV & zipline adventure", "Bartender service: 4 hours", "Security guard: 4 nights", "Round-trip airport transportation", "One FREE bottle of liquor", "One massage per guest", "FREE hosting"] },
   },
 };
 
@@ -196,14 +199,11 @@ export const RULES = {
   // "first-choice" = price of the 1st-choice villa. "highest-ranked" = the higher price of the 1st and 2nd choice.
   accommodationPriceRule: "first-choice",
 
-  // Guys Paradise Planning & Service Fee: a percentage of the subtotal of the selected accommodation,
-  // package, tours and services. It also applies to services-only bookings. Taxes, payment-processing fees
-  // and refundable security deposits are NOT part of the subtotal (the builder has none of them).
-  serviceFeePct: 0.135,
+  // No planning/service fee (removed at the client's request, 2026-12-22):
+  // total = villa + package + services.
+  serviceFeePct: 0,
 
-  depositPct: 0.5,          // provisional deposit = 50% of accommodation + 50% of the boat
-  // Client decision: the whole planning fee is collected with the final balance, so the deposit is
-  // 50% of accommodation + 50% of the boat WITHOUT the fee.
+  depositPct: 0.5,          // deposit = 50% of accommodation + 50% of the boat
   depositIncludesFee: false,
   balanceDueDaysBefore: 30, // balance is due 30 days before check-in
   // ⚠️ Not decided by the client yet; these are the working defaults:
@@ -294,7 +294,7 @@ export function priceText(svc, state) {
  *   staff: { lingerie: 2 }                  // number of people for "staffhour" services (default 1)
  * }
  *
- * Returns the itemized lines, the subtotal, the planning fee, the total, and the deposit / balance.
+ * Returns the itemized lines, the subtotal, the total, and the deposit / balance.
  */
 export function calculate(state) {
   const nights = nightsBetween(state.checkIn, state.checkOut);
@@ -363,16 +363,16 @@ export function calculate(state) {
     if (boat) yacht += unitPrice(boat, state);
   }
 
-  // subtotal -> planning fee -> total
+  // total = villa + package + services (no service fee)
   const subtotal = money(lines.reduce((t, l) => t + l.amount, 0));
-  const serviceFee = money(subtotal * RULES.serviceFeePct);
-  const total = money(subtotal + serviceFee);
+  const serviceFee = 0;
+  const total = subtotal;
 
   // deposit and balance
   const daysToTrip = state.checkIn ? Math.ceil((new Date(state.checkIn) - Date.now()) / dayMs) : null;
   const dueDate = state.checkIn ? new Date(new Date(state.checkIn) - RULES.balanceDueDaysBefore * dayMs) : null;
   const depositBase = (accommodation + yacht) * RULES.depositPct;
-  let deposit = money(RULES.depositIncludesFee ? depositBase * (1 + RULES.serviceFeePct) : depositBase);
+  let deposit = money(depositBase);
   let policy = "standard";
 
   if (state.mode === "services") {

@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Trip builder: Wix site widget (custom element)
-import { servicesFor, packagesFor, TIER_LABELS, RULES, calculate, nightsBetween, maxQty as maxQtyOf, defaultQty as defaultQtyOf, priceText, isCovered, includedQty, regionLabel, MAX_STAFF } from "../../../../components/pricing";
-import { TERMS_VERSION, TERMS_TITLE, TERMS_INTRO, TERMS, ACK_TEXT, RATING_LEGEND, FEE_INFO_TITLE, FEE_INFO } from "../../../../components/terms";
+import { servicesFor, packagesFor, TIER_LABELS, calculate, nightsBetween, maxQty as maxQtyOf, defaultQty as defaultQtyOf, priceText, isCovered, includedQty, regionLabel, MAX_STAFF } from "../../../../components/pricing";
+import { TERMS_VERSION, TERMS_TITLE, TERMS_INTRO, TERMS, ACK_TEXT, RATING_LEGEND } from "../../../../components/terms";
 import { httpClient } from "@wix/essentials";
 import { location as wixLocation } from "@wix/site-location";
 import { DESTINATIONS, setDestinations } from "../../../../components/villas";
@@ -14,16 +14,13 @@ const MAX_VILLAS = 3;
 // Welcome screen shown when the widget opens (stays for SPLASH_MS milliseconds, then the builder appears)
 const SPLASH_MS = 2500;
 const SPLASH_TITLE = "Prepay your trip. Relax when you arrive.";
-const SPLASH_TEXT = "Secure your dream getaway with a provisional deposit today. Our team handles every detail, from villa to chef to excursions.";
+const SPLASH_TEXT = "Secure your dream getaway with a deposit today. Our team handles every detail, from villa to chef to excursions.";
 const SPLASH_NOTE = "Preparing your personal trip builder…";
 const BASE_URL = new URL(import.meta.url).origin;
 
 // Optional links. Leave MORE_SERVICES_URL empty to hide the "More experiences" link.
 const MORE_SERVICES_URL = "";            // e.g. "/activities"
 const HELP_LINK = "tel:+18009756199";    // "Talk to a trip planner" (phone from the site footer; use a mailto: or page link if you prefer)
-
-// Label of the planning fee line, built from the rate in pricing.ts (13.5%)
-const FEE_PCT_TEXT = String(Number((RULES.serviceFeePct * 100).toFixed(2)));
 
 // Distance (px) from the top of the screen where the summary panel sticks.
 // Increase it if your site header is fixed/sticky and covers the panel
@@ -96,7 +93,7 @@ input[type=date]{min-height:52px}
 input:hover,select:hover{border-color:var(--gold)}
 input[type=checkbox]{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--gold);cursor:pointer}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(22,124,138,.28)}
-.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .opt{border:1px solid var(--line);border-radius:16px;padding:20px;cursor:pointer;background:#fff;color:inherit;text-align:left;font:inherit;font-size:19px;font-weight:500;transition:border-color .15s,background .15s}
 .opt:hover{border-color:var(--gold)}
 .opt.on{border-color:var(--gold);background:var(--cream);box-shadow:inset 0 0 0 1px var(--gold)}
@@ -187,7 +184,7 @@ select:disabled{opacity:.5;cursor:not-allowed}
 .sent{position:absolute;left:0;top:0;width:1px;height:100%;opacity:0;pointer-events:none}
 .sent i{position:absolute;left:0;width:1px;height:1px}
 .pin{display:none}
-/* Planning fee line and its "More Info" link */
+/* Summary info link */
 .info{background:none;border:0;padding:0;margin-left:6px;color:var(--gold-d);font:inherit;font-size:13px;font-weight:500;text-decoration:underline;cursor:pointer;white-space:nowrap}
 .info:hover{color:var(--gold)}
 .tot .ln.sub{padding-bottom:2px}
@@ -548,9 +545,10 @@ class TripBuilder extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this.s = {
-      mode: "stay", destination: "sosua", checkIn: "", checkOut: "", guests: "", tier: "6",
+      mode: "stay", tripStyle: "rental", destination: "sosua", checkIn: "", checkOut: "", guests: "", tier: "6",
       ranks: {}, package: null, services: {}, staff: {}, svcTab: "regular"
     };
+    this.applyHomeSelection();
     this._rev = 1; // furthest step shown on mobile (1 to 3)
   }
 
@@ -563,6 +561,33 @@ class TripBuilder extends HTMLElement {
     return "";
   }
 
+  // Home page sends ?checkin=YYYY-MM-DD&checkout=YYYY-MM-DD&bedrooms=6|10|14&guests=N
+  // (Check Availability button and the bedroom cards). Carry that selection into the
+  // builder so the guest does not have to choose everything again. Anything invalid
+  // is ignored and the builder keeps its normal defaults.
+  applyHomeSelection() {
+    const q = {};
+    const grab = (search) => {
+      try {
+        const params = new URLSearchParams(search || "");
+        ["checkin", "checkout", "bedrooms", "guests"].forEach((k) => { if (params.get(k) && !q[k]) q[k] = params.get(k); });
+      } catch (e) {}
+    };
+    try { if (wixLocation.query) ["checkin", "checkout", "bedrooms", "guests"].forEach((k) => { if (wixLocation.query[k]) q[k] = String(wixLocation.query[k]); }); } catch (e) {}
+    try { grab(window.location.search); } catch (e) {}
+    try { grab(window.top.location.search); } catch (e) {}
+
+    if (["6", "10", "14"].includes(q.bedrooms)) this.s.tier = q.bedrooms;
+    const guests = Math.floor(Number(q.guests));
+    if (guests >= 1 && guests <= 28) this.s.guests = String(guests);
+    const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "") && !isNaN(new Date(v + "T00:00:00Z").getTime());
+    const today = new Date().toISOString().slice(0, 10);
+    if (isDate(q.checkin) && isDate(q.checkout) && q.checkin >= today && q.checkout > q.checkin) {
+      this.s.checkIn = q.checkin;
+      this.s.checkOut = q.checkout;
+    }
+  }
+
   showScreen(kind, title, text, note, retry) {
     this.shadowRoot.innerHTML = screenHTML(kind, title, text, note, retry);
     const b = this.shadowRoot.querySelector("#retry");
@@ -570,7 +595,7 @@ class TripBuilder extends HTMLElement {
   }
 
   async connectedCallback() {
-    console.log("APP VERSION: b2 (planning fee + 3rd choice)");
+    console.log("APP VERSION: villa-v2 (accommodation first, rental/package/customize, no fee)");
 
     // Returning from Stripe: confirm the payment, then go to the thank-you page
     const sessionId = this.returnedSessionId();
@@ -600,7 +625,7 @@ class TripBuilder extends HTMLElement {
         this.showScreen(
           "success",
           "Payment confirmed",
-          "Thank you! Your provisional deposit has been received. Taking you to your confirmation page…"
+          "Thank you! Your deposit has been received and your booking is confirmed. Taking you to your confirmation page…"
         );
         try { wixLocation.to(THANK_YOU_PATH); } catch (e) {}
         // Fallback in case the redirect does not happen
@@ -608,7 +633,7 @@ class TripBuilder extends HTMLElement {
           this.showScreen(
             "success",
             "Thank you!",
-            "Your provisional deposit has been received. Our team will check availability and email you shortly."
+            "Your deposit has been received and your booking is confirmed. We will email you shortly."
           );
         }, 5000);
       } else if (data && data.paid === false) {
@@ -627,6 +652,7 @@ class TripBuilder extends HTMLElement {
       return;
     }
 
+    this.applyHomeSelection(); // in case the page query was not ready in the constructor
     // Normal visit: show a welcome message for at least SPLASH_MS while the villas load from the CMS in parallel
     this.showScreen("loading", SPLASH_TITLE, SPLASH_TEXT, SPLASH_NOTE);
     try {
@@ -843,40 +869,12 @@ class TripBuilder extends HTMLElement {
     requestAnimationFrame(() => { this.fitPanel(); this.positionSummary(); });
   }
 
-  // "More Info" next to the planning fee: opens the explanation window.
-  // On a normal page it covers the screen. Inside an iframe the page scroll is invisible to the widget,
-  // so the window is placed over the part of the widget that is currently on screen.
-  openFeeInfo() {
-    if (this._ov) return;
-    const ov = document.createElement("div");
-    ov.className = "ov";
-    ov.setAttribute("role", "dialog");
-    ov.setAttribute("aria-modal", "true");
-    ov.setAttribute("aria-labelledby", "feeT");
-    ov.innerHTML = `<div class="ovb"><button type="button" class="ovx" aria-label="Close">&times;</button><h3 id="feeT">${FEE_INFO_TITLE}</h3>${FEE_INFO.map((t) => `<p>${t}</p>`).join("")}<button type="button" class="go ovok">Got it</button></div>`;
-    const vis = this._vis && this._vis.size ? [...this._vis] : null;
-    if (this._mode === "observe" && vis) {
-      const a = Math.min(...vis), b = Math.max(...vis);
-      Object.assign(ov.style, { position: "absolute", left: "0", right: "0", top: a * STEP + "px", height: (b - a + 1) * STEP + "px" });
-    } else {
-      Object.assign(ov.style, { position: "fixed", top: "0", right: "0", bottom: "0", left: "0" });
-    }
-    const close = () => this.closeFeeInfo();
-    ov.querySelector(".ovx").onclick = close;
-    ov.querySelector(".ovok").onclick = close;
-    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
-    ov.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-    this.shadowRoot.appendChild(ov);
-    this._ov = ov;
-    ov.querySelector(".ovx").focus();
-  }
-
   closeFeeInfo() {
     if (!this._ov) return;
     this._ov.remove();
     this._ov = null;
     this._cal = null;
-    const b = this.shadowRoot.querySelector(this._ovFocus || "#feeInfo");
+    const b = this.shadowRoot.querySelector(this._ovFocus || "#go");
     this._ovFocus = "";
     if (b) b.focus();
   }
@@ -884,7 +882,7 @@ class TripBuilder extends HTMLElement {
   // Brings the newly shown step 2 into view so the guest does not have to scroll to find it.
   revealStep2() {
     requestAnimationFrame(() => {
-      const el = this.shadowRoot.querySelector("#modeSec");
+      const el = this.shadowRoot.querySelector(".basics");
       if (el) el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
     });
   }
@@ -1060,31 +1058,32 @@ class TripBuilder extends HTMLElement {
       <p class="sub">Choose your stay, then make the trip yours with the services you want.</p>
       <div class="steps" id="steps"><i></i><i></i><i></i></div><p class="stepl" id="stepl"></p></div>
 
-      <section class="basics" data-step="1"><h2>Start with the basics</h2>
+      <section id="stay" data-step="1"><h2>Choose your accommodation</h2>
+        <p class="sub">Choose 6, 10, or 14 bedrooms. The entire property stays exclusively yours.</p>
+        <div class="tiers">${tiers}</div>
+        <details class="legend"><summary>What do the stars mean?</summary><dl>${legend}</dl></details>
+        <div class="villas" id="villas"></div></section>
+
+      <section class="basics" data-step="2"><h2>Start with the basics</h2>
         <p class="sub">We'll use these details to build your trip options.</p>
         <div class="row">
           <div><label for="dest">Destination</label><select id="dest" disabled aria-label="Destination: Sosua, Dominican Republic">${dest}</select></div>
           <div><label for="in">Check-in</label><button type="button" class="dt" id="in" aria-haspopup="dialog"><span>Select date</span></button></div>
           <div><label for="out">Check-out</label><button type="button" class="dt" id="out" aria-haspopup="dialog"><span>Select date</span></button></div>
-          <div><label for="gs">Group size</label><input id="gs" type="number" min="1" inputmode="numeric" placeholder="Guests"></div>
+          <div><label for="gs">Group size</label><input id="gs" type="number" min="1" inputmode="numeric" placeholder="Guests" value="${this.s.guests}"></div>
         </div><p class="stayhint" id="stayHint" role="status"></p></section>
 
-      <section id="modeSec" data-step="2"><h2>How would you like to build your trip?</h2>
-        <p class="sub">Choose a stay with experiences, or book services only.</p>
+      <section id="modeSec" data-step="3"><h2>How would you like to build your trip?</h2>
+        <p class="sub">Choose one option.</p>
         <div class="opts">
-          <button class="opt mode on" data-mode="stay">Stay + experiences<small>Choose a villa, then select a package or customize.</small></button>
-          <button class="opt mode" data-mode="services">Services only<small>Skip accommodation and build a service itinerary.</small></button>
+          <button class="opt mode on" data-mode="rental">Rental only<small>No services. Book the villa on its own.</small></button>
+          <button class="opt mode" data-mode="package">Pick a Package<small>Silver, Gold, or Platinum, with experiences included.</small></button>
+          <button class="opt mode" data-mode="customize">Customize my own package<small>Add only the services and experiences you want.</small></button>
         </div></section>
 
-      <section id="stay" data-step="2"><h2>Choose your accommodation</h2>
-        <p class="sub">Choose 6, 10, or 14 bedrooms. The entire property stays exclusively yours, and we'll confirm availability for your dates.</p>
-        <div class="tiers">${tiers}</div>
-        <details class="legend"><summary>What do the stars mean?</summary><dl>${legend}</dl></details>
-        <div class="villas" id="villas"></div></section>
+      <section id="pkgs" data-step="3"><h2>Pick a package</h2><p class="sub">Silver packages are for groups of 6 or more, and Gold and Platinum packages for groups of 10 or more. Smaller groups can customize their own package.</p><div id="pkgBox"></div></section>
 
-      <section id="pkgs" data-step="2"><h2>Pick a package</h2><p class="sub">Silver packages are for groups of 6 or more, and Gold and Platinum packages for groups of 10 or more. Smaller groups can customize their own package below.</p><div id="pkgBox"></div></section>
-
-      <section id="svcSec" data-step="2"><h2>Build your own</h2><p class="sub">Add services; the price updates based on each service's pricing. Services already in your package are not charged twice.</p><div id="svcBox"></div>${more}</section>
+      <section id="svcSec" data-step="3"><h2>Build your own</h2><p class="sub">Add services; the price updates based on each service's pricing. Add only what you want.</p><div id="svcBox"></div>${more}</section>
 
       <section id="terms" data-step="3">
         <h2 class="acc-h2"><button type="button" class="acc-btn" id="termsBtn" aria-expanded="false" aria-controls="termsBody"><span>${TERMS_TITLE}</span><span class="acc-ic" aria-hidden="true"><svg width="16" height="10" viewBox="0 0 14 9"><path d="M1 1.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
@@ -1096,22 +1095,20 @@ class TripBuilder extends HTMLElement {
     <aside data-step="3"><h2>Your trip summary</h2>
       <div class="facts" id="facts"></div><div id="lines"></div>
       <div class="tot">
-        <div class="ln sub"><span>Subtotal</span><b id="subtotal">$0</b></div>
-        <div class="ln fee"><span>Guys Paradise Planning &amp; Service Fee — ${FEE_PCT_TEXT}%<button type="button" class="info" id="feeInfo" aria-haspopup="dialog">More Info</button></span><b id="fee">$0</b></div>
-        <div class="ln"><span id="lblTotal">Estimated trip total</span><b id="total">$0</b></div>
-        <div class="ln dep"><span id="lblDep">Provisional deposit due now</span><b id="dep">$0</b></div>
-        <div class="ln"><span id="lblBal">Estimated remaining balance</span><b id="bal">$0</b></div>
+        <div class="ln"><span id="lblTotal">Trip total</span><b id="total">$0</b></div>
+        <div class="ln dep"><span id="lblDep">Deposit due now</span><b id="dep">$0</b></div>
+        <div class="ln"><span id="lblBal">Remaining balance</span><b id="bal">$0</b></div>
         <div class="ln"><span>Balance due by</span><b id="due">—</b></div></div>
       <p class="note" id="note"></p>
       <div class="contact"><h3>Your details</h3>
         <input id="nm" placeholder="Full name" autocomplete="name"><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="ph" type="tel" placeholder="Phone" autocomplete="tel"></div>
       <label class="ack" id="ackBox"><input type="checkbox" id="ack"><span>${ACK_TEXT}</span></label>
       <a class="more" id="toTerms" href="#terms">Read the full terms</a>
-      <button class="go" id="go">Pay Provisional Deposit</button><div class="err" id="err" role="alert"></div>
+      <button class="go" id="go">Pay Deposit</button><div class="err" id="err" role="alert"></div>
       <p class="help">Need help? <a href="${HELP_LINK}" target="_top">Talk to a trip planner</a></p>
     </aside></div>
-    <div class="pin" id="pin"><div><span id="pinLblTotal">Estimated trip total</span><b id="pinTotal">$0</b></div>
-      <div class="d"><span id="pinLblDep">Provisional deposit due now</span><b id="pinDep">$0</b></div></div>`;
+    <div class="pin" id="pin"><div><span id="pinLblTotal">Trip total</span><b id="pinTotal">$0</b></div>
+      <div class="d"><span id="pinLblDep">Deposit due now</span><b id="pinDep">$0</b></div></div>`;
 
     const $ = (q) => this.shadowRoot.querySelector(q);
     const $$ = (q) => this.shadowRoot.querySelectorAll(q);
@@ -1124,7 +1121,15 @@ class TripBuilder extends HTMLElement {
       this.refresh();
     };
     $("#gs").onchange = () => { clearTimeout(this._holdT); this._hold = false; this.refresh(); };
-    $$(".mode").forEach((b) => (b.onclick = () => { this.s.mode = b.dataset.mode; this.refresh(); }));
+    $$(".mode").forEach((b) => (b.onclick = () => {
+      // Step 3 options: rental only (no package/services), pick a package, or customize.
+      this.s.tripStyle = b.dataset.mode;
+      if (this.s.tripStyle === "rental") { this.s.package = null; this.s.services = {}; this.s.staff = {}; }
+      if (this.s.tripStyle === "package") { this.s.services = {}; this.s.staff = {}; }
+      if (this.s.tripStyle === "customize") { this.s.package = null; }
+      this.renderServices(); this.renderPackages();
+      this.refresh();
+    }));
     $$(".tier").forEach((b) => (b.onclick = () => { this.s.tier = b.dataset.tier; this.s.ranks = {}; this.renderVillas(); this.refresh(); }));
     $("#pkgBox").onclick = (e) => {
       if (e.target.closest(".cust")) { $("#svcSec").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); return; }
@@ -1156,7 +1161,6 @@ class TripBuilder extends HTMLElement {
     this.syncDates();
     ["#nm", "#em", "#ph"].forEach((q) => ($(q).oninput = () => this.refresh()));
     $("#ack").onchange = () => this.refresh();
-    $("#feeInfo").onclick = () => this.openFeeInfo();
     $("#termsBtn").onclick = () => this.setTerms($("#termsBtn").getAttribute("aria-expanded") !== "true");
     $("#toTerms").onclick = (e) => { e.preventDefault(); this.setTerms(true); $("#terms").scrollIntoView({ behavior: "smooth", block: "start" }); };
     $("#go").onclick = () => this.submit();
@@ -1266,9 +1270,10 @@ class TripBuilder extends HTMLElement {
     const g0 = Math.floor(Number(s.guests)) || 0;
     const pkAll = packagesFor(s.destination);
     if (s.package && (!pkAll[s.package] || (g0 > 0 && g0 < pkAll[s.package].min))) s.package = null; // group too small for this package
-    ["#stay", "#pkgs", "#terms", "#ackBox", "#toTerms"].forEach((q) => $(q).classList.toggle("hide", !isStay));
-    if (!isStay) s.package = null;
-    $$(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === s.mode));
+    $("#pkgs").classList.toggle("hide", s.tripStyle !== "package");
+    $("#svcSec").classList.toggle("hide", s.tripStyle !== "customize");
+    if (s.tripStyle !== "package") s.package = null;
+    $$(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === s.tripStyle));
     $$(".tier").forEach((b) => b.classList.toggle("on", b.dataset.tier === s.tier));
     $$(".pkg").forEach((b) => b.classList.toggle("on", b.dataset.pkg === s.package));
     $$(".qty").forEach((q) => (q.querySelector("span").textContent = q.dataset.staff ? (s.staff[q.dataset.staff] || 1) : (s.services[q.dataset.svc] || 0)));
@@ -1294,18 +1299,16 @@ class TripBuilder extends HTMLElement {
     // trip facts (top of the summary)
     const dates = c.nights ? `${fmtDate(s.checkIn)} – ${fmtDate(s.checkOut)} · ${c.nights} night${c.nights > 1 ? "s" : ""}` : "Add your dates";
     const facts = [["Destination", DESTINATIONS[s.destination]?.name || "Not selected"], ["Dates", dates],
-    ["Group size", guests ? `${guests} guest${guests > 1 ? "s" : ""}` : "Not selected"], ["Stay", isStay ? TIER_LABELS[s.tier] : "Services only"]];
+    ["Group size", guests ? `${guests} guest${guests > 1 ? "s" : ""}` : "Not selected"], ["Stay", TIER_LABELS[s.tier] + " · " + { rental: "Rental only", package: "Package", customize: "Customized" }[s.tripStyle]]];
     $("#facts").innerHTML = facts.map(([k, v]) => `<div class="ln"><span>${k}</span><b>${v}</b></div>`).join("");
 
     $("#lines").innerHTML = c.lines.length
       ? c.lines.map((l) => `<div class="ln"><span>${l.label}</span><b>${usd(l.amount)}</b></div>`).join("")
-      : `<p class="note">Your itemized estimate appears here as you build.</p>`;
-    $("#lblTotal").textContent = isStay ? "Estimated trip total" : "Trip total";
-    $("#lblDep").textContent = isStay ? "Provisional deposit due now" : "Due now";
-    $("#lblBal").textContent = isStay ? "Estimated remaining balance" : "Remaining balance";
-    $("#subtotal").textContent = usd(c.subtotal);   // items before the planning fee
-    $("#fee").textContent = usd(c.serviceFee);      // Guys Paradise planning & service fee
-    $("#total").textContent = usd(c.total);         // subtotal + fee
+      : `<p class="note">Your itemized total appears here as you build.</p>`;
+    $("#lblTotal").textContent = "Trip total";
+    $("#lblDep").textContent = "Deposit due now";
+    $("#lblBal").textContent = "Remaining balance";
+    $("#total").textContent = usd(c.total);         // villa + package + services, no service fee
     $("#dep").textContent = usd(c.deposit);
     $("#bal").textContent = usd(c.balance);
     $("#due").textContent = c.policy === "within-window" ? "Stated before final confirmation" : c.balanceDueDate ? fmtDate(c.balanceDueDate) : "—";
@@ -1316,22 +1319,21 @@ class TripBuilder extends HTMLElement {
     $("#pinTotal").textContent = $("#total").textContent;
     $("#pinDep").textContent = $("#dep").textContent;
 
-    const base = "This is an estimate. You are paying a provisional deposit, and your villa is not confirmed until we verify availability and you approve your final invoice.";
     $("#note").innerHTML = {
-      standard: base + " The balance is due 30 days before arrival.",
-      "within-window": base + " Because your trip starts within 30 days, the payment required will be stated before final confirmation.",
-      "services-only": "Services-only bookings are paid in full at checkout.",
-    }[c.policy] + " Your total includes the Guys Paradise planning and service fee" + (c.policy !== "services-only" && !RULES.depositIncludesFee ? ", which is collected with your final balance." : ".") + (isStay && c.priceTbd ? " The price of the selected bedroom option is still being confirmed." : isStay && c.estimated ? " Accommodation shows the selected bedroom option price." : "");
+      standard: "Your booking is confirmed when your deposit is paid. The remaining balance is due 30 days before arrival.",
+      "within-window": "Your booking is confirmed when your deposit is paid. Because your trip starts within 30 days, the payment required will be stated before you complete your booking.",
+      "services-only": "Your booking is confirmed when your deposit is paid. The remaining balance is due 30 days before arrival.",
+    }[c.policy];
 
-    if (!this._busy) $("#go").textContent = isStay ? "Pay Provisional Deposit" : "Continue to payment";
+    if (!this._busy) $("#go").textContent = "Pay Deposit";
 
     // progress: 1 trip details, 2 trip style, 3 review & pay
-    const d1 = !!(s.destination && c.nights > 0 && guests > 0);
-    const d2 = isStay ? (this.villasNow().length > 0 && this.hasRank("1")) : c.lines.length > 0;
-    const d3 = d1 && d2 && !!$("#nm").value && !!$("#em").value && (!isStay || $("#ack").checked);
+    const d1 = this.villasNow().length > 0 && this.hasRank("1");
+    const d2 = !!(s.destination && c.nights > 0 && guests > 0);
+    const d3 = d1 && d2 && !!$("#nm").value && !!$("#em").value && $("#ack").checked;
     [d1, d2, d3].forEach((d, i) => $$("#steps i")[i].classList.toggle("on", d));
     const cur = !d1 ? 1 : !d2 ? 2 : 3;
-    $("#stepl").textContent = `STEP ${cur} OF 3 · ${["TRIP DETAILS", "TRIP STYLE", "REVIEW & PAY"][cur - 1]}`;
+    $("#stepl").textContent = `STEP ${cur} OF 3 · ${["CHOOSE YOUR ACCOMMODATION", "START WITH THE BASICS", "BUILD YOUR TRIP"][cur - 1]}`;
 
     // mobile step-by-step: the next step appears once the current one is complete (CSS only applies this on phones)
     if (cur > this._rev && !this._hold) {

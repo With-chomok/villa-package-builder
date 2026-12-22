@@ -72,8 +72,14 @@ export async function POST({ request }) {
       }
     }
 
+    // Step 3 option enforcement: rental only charges the villa only, a package
+    // charges villa + package, customize charges villa + selected services.
+    if (body.tripStyle === "rental") { body.package = null; body.services = {}; body.staff = {}; }
+    else if (body.tripStyle === "package") { body.services = {}; body.staff = {}; }
+    else if (body.tripStyle === "customize") { body.package = null; }
+
     // 2) Recalculate the price on the server (the browser quote is ignored).
-    //    The quote includes the Guys Paradise planning & service fee (see pricing.ts).
+    //    Total = villa + package + services; there is no service fee.
     step = "calculate";
     const quote = calculate(body);
     if (!quote.nights || !quote.total) return json({ error: "Nothing to pay for." }, 400);
@@ -111,7 +117,7 @@ export async function POST({ request }) {
         .join(", ") || "None";
     const balanceDueText =
       quote.balanceDueDate ||
-      (quote.policy === "within-window" ? "Stated before final confirmation" : "Paid in full at checkout");
+      (quote.policy === "within-window" ? "Stated before booking completion" : "Paid in full at checkout");
 
     const metadata = {
       mode: body.mode,
@@ -155,7 +161,7 @@ export async function POST({ request }) {
           price_data: {
             currency: "usd",
             unit_amount: depositCents,
-            product_data: { name: isStay ? "Provisional deposit" : "Services payment" },
+            product_data: { name: "Villa Paradise deposit" },
           },
         },
       ],
